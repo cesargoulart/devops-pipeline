@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevOps Pipeline Project</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #080c10;
+      --surface: #0d1117;
+      --border: #1e2d3d;
+      --accent: #00d4aa;
+      --accent2: #0090ff;
+      --accent3: #ff6b35;
+      --text: #cdd9e5;
+      --muted: #4a5568;
+      --mono: 'JetBrains Mono', monospace;
+      --sans: 'Syne', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--mono);
+      overflow-x: hidden;
+    }
+
+    /* ── GRID BACKGROUND ── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0,212,170,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,212,170,.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 2.5rem;
+      background: rgba(8,12,16,.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-logo {
+      font-family: var(--sans);
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--accent);
+      letter-spacing: -.02em;
+    }
+
+    .nav-logo span { color: var(--text); }
+
+    nav ul { display: flex; gap: 2rem; list-style: none; }
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: .75rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      transition: color .2s;
+    }
+    nav a:hover { color: var(--accent); }
+
+    /* ── HERO ── */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8rem 2rem 4rem;
+      text-align: center;
+      z-index: 1;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .5rem;
+      border: 1px solid var(--border);
+      padding: .35rem .85rem;
+      border-radius: 999px;
+      font-size: .7rem;
+      color: var(--accent);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      margin-bottom: 2rem;
+      animation: fadeUp .6s ease both;
+    }
+
+    .hero-badge::before {
+      content: '';
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%,100% { opacity: 1; transform: scale(1); }
+      50% { opacity: .4; transform: scale(1.4); }
+    }
+
+    h1 {
+      font-family: var(--sans);
+      font-size: clamp(2.8rem, 8vw, 6rem);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -.04em;
+      margin-bottom: 1.5rem;
+      animation: fadeUp .6s .1s ease both;
+    }
+
+    h1 .line1 { display: block; color: var(--text); }
+    h1 .line2 {
+      display: block;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-desc {
+      font-size: .95rem;
+      color: var(--muted);
+      max-width: 520px;
+      line-height: 1.8;
+      margin-bottom: 2.5rem;
+      animation: fadeUp .6s .2s ease both;
+    }
+
+    .hero-cta {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      justify-content: center;
+      animation: fadeUp .6s .3s ease both;
+    }
+
+    .btn {
+      padding: .75rem 1.75rem;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: .8rem;
+      font-weight: 700;
+      letter-spacing: .05em;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all .2s;
+      border: none;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #000;
+    }
+    .btn-primary:hover { background: #00f5c4; transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,212,170,.3); }
+
+    .btn-outline {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-outline:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); }
+
+    /* ── TERMINAL ── */
+    .terminal-wrap {
+      width: 100%;
+      max-width: 640px;
+      margin: 4rem auto 0;
+      animation: fadeUp .6s .4s ease both;
+    }
+
+    .terminal {
+      background: #0d1117;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 24px 64px rgba(0,0,0,.5);
+    }
+
+    .terminal-bar {
+      display: flex;
+      align-items: center;
+      gap: .5rem;
+      padding: .75rem 1rem;
+      background: #161b22;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #febc2e; }
+    .dot-g { background: #28c840; }
+
+    .terminal-title { font-size: .7rem; color: var(--muted); margin-left: auto; margin-right: auto; }
+
+    .terminal-body { padding: 1.25rem 1.5rem; font-size: .78rem; line-height: 2; }
+    .terminal-body .prompt { color: var(--accent2); }
+    .terminal-body .cmd { color: var(--text); }
+    .terminal-body .out { color: var(--muted); }
+    .terminal-body .success { color: var(--accent); }
+    .terminal-body .warn { color: var(--accent3); }
+
+    .cursor {
+      display: inline-block;
+      width: 8px; height: 14px;
+      background: var(--accent);
+      vertical-align: middle;
+      animation: blink .8s infinite;
+    }
+
+    @keyframes blink { 0%,49% { opacity: 1; } 50%,100% { opacity: 0; } }
+
+    /* ── SECTIONS ── */
+    section { position: relative; z-index: 1; padding: 5rem 2rem; }
+
+    .container { max-width: 1100px; margin: 0 auto; }
+
+    .section-label {
+      font-size: .7rem;
+      letter-spacing: .2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: .75rem;
+    }
+
+    .section-title {
+      font-family: var(--sans);
+      font-size: clamp(1.8rem, 4vw, 2.8rem);
+      font-weight: 800;
+      letter-spacing: -.03em;
+      color: var(--text);
+      margin-bottom: 1rem;
+    }
+
+    .section-sub {
+      color: var(--muted);
+      font-size: .85rem;
+      line-height: 1.8;
+      max-width: 560px;
+      margin-bottom: 3rem;
+    }
+
+    /* ── PIPELINE ── */
+    #pipeline { background: linear-gradient(180deg, transparent, rgba(0,144,255,.03), transparent); }
+
+    .pipe-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .pipe-card {
+      background: var(--surface);
+      padding: 1.75rem;
+      position: relative;
+      transition: background .2s;
+      cursor: default;
+    }
+
+    .pipe-card:hover { background: #111820; }
+
+    .pipe-card::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--card-color, var(--accent));
+      transform: scaleX(0);
+      transition: transform .3s;
+    }
+
+    .pipe-card:hover::after { transform: scaleX(1); }
+
+    .pipe-num {
+      font-size: .65rem;
+      color: var(--muted);
+      letter-spacing: .15em;
+      margin-bottom: .75rem;
+    }
+
+    .pipe-icon {
+      font-size: 1.75rem;
+      margin-bottom: .75rem;
+    }
+
+    .pipe-name {
+      font-family: var(--sans);
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text);
+      margin-bottom: .4rem;
+    }
+
+    .pipe-tech {
+      font-size: .7rem;
+      color: var(--card-color, var(--accent));
+      margin-bottom: .6rem;
+      letter-spacing: .05em;
+    }
+
+    .pipe-desc {
+      font-size: .75rem;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    /* ── TECH STACK ── */
+    .stack-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .6rem;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: .4rem;
+      padding: .4rem .9rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: .72rem;
+      color: var(--text);
+      transition: all .2s;
+    }
+
+    .tag:hover { border-color: var(--accent); color: var(--accent); background: rgba(0,212,170,.05); }
+    .tag .dot-s { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+    /* ── DIVIDER ── */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 0;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 2.5rem;
+      border-top: 1px solid var(--border);
+      font-size: .72rem;
+      color: var(--muted);
+    }
+
+    footer span { color: var(--accent); }
+
+    /* ── ANIMATIONS ── */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(24px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(32px);
+      transition: opacity .6s ease, transform .6s ease;
+    }
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 600px) {
+      nav ul { display: none; }
+      .pipe-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">dev<span>ops</span>.pipeline</div>
+  <ul>
+    <li><a href="#pipeline">Pipeline</a></li>
+    <li><a href="#stack">Stack</a></li>
+    <li><a href="#about">Sobre</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-badge">Pipeline CI/CD · 7 Fases</div>
+  <h1>
+    <span class="line1">Automatizar.</span>
+    <span class="line2">Escalar. Monitorizar.</span>
+  </h1>
+  <p class="hero-desc">
+    Projeto de formação em DevOps: construção de um Pipeline CI/CD completo com
+    Docker, Jenkins, Terraform, Kubernetes, Prometheus e Grafana.
+  </p>
+  <div class="hero-cta">
+    <a href="#pipeline" class="btn btn-primary">Ver Pipeline →</a>
+    <a href="#stack" class="btn btn-outline">Tech Stack</a>
+  </div>
+
+  <div class="terminal-wrap">
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="dot dot-r"></div>
+        <div class="dot dot-y"></div>
+        <div class="dot dot-g"></div>
+        <div class="terminal-title">pipeline.sh</div>
+      </div>
+      <div class="terminal-body">
+        <div><span class="prompt">$</span> <span class="cmd">git push origin main</span></div>
+        <div class="out">Enumerating objects: 12, done.</div>
+        <div class="out">Pushing to github.com/user/devops-pipeline.git</div>
+        <div class="success">✓ Branch main → Jenkins webhook triggered</div>
+        <div>&nbsp;</div>
+        <div><span class="prompt">$</span> <span class="cmd">docker build -t devops-app:latest .</span></div>
+        <div class="success">✓ Image built successfully (2.1s)</div>
+        <div>&nbsp;</div>
+        <div><span class="prompt">$</span> <span class="cmd">kubectl get pods</span></div>
+        <div class="success">✓ devops-app-nginx-pod   1/1   Running   0   5m</div>
+        <div>&nbsp;</div>
+        <div><span class="prompt">$</span> <span class="cmd">terraform apply --auto-approve</span></div>
+        <div class="warn">  ↳ aws_instance.web: Creating...</div>
+        <div class="success">✓ Apply complete! Resources: 3 added.</div>
+        <div>&nbsp;</div>
+        <div><span class="prompt">$</span> <span class="cursor"></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider" />
+
+<!-- PIPELINE -->
+<section id="pipeline">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">// fases do projeto</div>
+      <h2 class="section-title">Pipeline Completo</h2>
+      <p class="section-sub">Sete fases que cobrem o ciclo completo de desenvolvimento, deploy e operação de aplicações modernas em cloud.</p>
+    </div>
+
+    <div class="pipe-grid reveal">
+      <div class="pipe-card" style="--card-color: #ff6b35">
+        <div class="pipe-num">FASE 01</div>
+        <div class="pipe-icon">🌐</div>
+        <div class="pipe-name">Website + Netlify</div>
+        <div class="pipe-tech">Netlify Deploy</div>
+        <div class="pipe-desc">Criação do website e deploy automático na plataforma Netlify com CI/CD integrado ao GitHub.</div>
+      </div>
+      <div class="pipe-card" style="--card-color: #6f42c1">
+        <div class="pipe-num">FASE 02</div>
+        <div class="pipe-icon">📄</div>
+        <div class="pipe-name">GitHub Pages</div>
+        <div class="pipe-tech">GitHub Actions</div>
+        <div class="pipe-desc">Configuração como página estática no GitHub Pages com deploy automático via Actions.</div>
+      </div>
+      <div class="pipe-card" style="--card-color: #0090ff">
+        <div class="pipe-num">FASE 03</div>
+        <div class="pipe-icon">🐳</div>
+        <div class="pipe-name">Docker</div>
+        <div class="pipe-tech">Containerização</div>
+        <div class="pipe-desc">Criação do Dockerfile, build da imagem e publicação no Docker Hub ou registry privado.</div>
+      </div>
+      <div class="pipe-card" style="--card-color: #d93025">
+        <div class="pipe-num">FASE 04</div>
+        <div class="pipe-icon">⚙️</div>
+        <div class="pipe-name">Jenkins</div>
+        <div class="pipe-tech">CI/CD Automation</div>
+        <div class="pipe-desc">Pipeline declarativo com stages de Checkout, Build, Test e Deploy automatizados.</div>
+      </div>
+      <div class="pipe-card" style="--card-color: #7b42e6">
+        <div class="pipe-num">FASE 05</div>
+        <div class="pipe-icon">🏗️</div>
+        <div class="pipe-name">Terraform</div>
+        <div class="pipe-tech">AWS / Azure / GCP</div>
+        <div class="pipe-desc">Infraestrutura como código multi-cloud, reprodutível e versionada com Terraform.</div>
+      </div>
+      <div class="pipe-card" style="--card-color: #00d4aa">
+        <div class="pipe-num">FASE 06</div>
+        <div class="pipe-icon">☸️</div>
+        <div class="pipe-name">Kubernetes</div>
+        <div class="pipe-tech">nginx Pod</div>
+        <div class="pipe-desc">Orquestração de containers com cluster K8s, Deployments, Services e políticas de escalabilidade.</div>
+      </div>
+      <div class="pipe-card" style="--card-color: #e6522c">
+        <div class="pipe-num">FASE 07</div>
+        <div class="pipe-icon">📊</div>
+        <div class="pipe-name">Prometheus + Grafana</div>
+        <div class="pipe-tech">Observabilidade</div>
+        <div class="pipe-desc">Monitorização em tempo real com scraping de métricas, alertas e dashboards interativos.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider" />
+
+<!-- STACK -->
+<section id="stack">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">// tecnologias</div>
+      <h2 class="section-title">Tech Stack</h2>
+      <p class="section-sub">Ferramentas enterprise utilizadas pelos maiores equipas de engenharia do mundo.</p>
+    </div>
+    <div class="stack-grid reveal">
+      <div class="tag"><span class="dot-s"></span>HTML5 / CSS3 / JS</div>
+      <div class="tag"><span class="dot-s"></span>Netlify</div>
+      <div class="tag"><span class="dot-s"></span>GitHub Pages</div>
+      <div class="tag"><span class="dot-s"></span>GitHub Actions</div>
+      <div class="tag"><span class="dot-s"></span>Docker</div>
+      <div class="tag"><span class="dot-s"></span>Jenkins</div>
+      <div class="tag"><span class="dot-s"></span>Terraform</div>
+      <div class="tag"><span class="dot-s"></span>Kubernetes</div>
+      <div class="tag"><span class="dot-s"></span>nginx</div>
+      <div class="tag"><span class="dot-s"></span>Prometheus</div>
+      <div class="tag"><span class="dot-s"></span>Grafana</div>
+      <div class="tag"><span class="dot-s"></span>AWS</div>
+      <div class="tag"><span class="dot-s"></span>Microsoft Azure</div>
+      <div class="tag"><span class="dot-s"></span>Google Cloud</div>
+    </div>
+  </div>
+</section>
+
+<hr class="divider" />
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="container">
+    <div class="reveal">
+      <div class="section-label">// sobre</div>
+      <h2 class="section-title">Sobre o Projeto</h2>
+      <p class="section-sub">
+        Este projeto foi desenvolvido no âmbito de uma formação em DevOps & Cloud Computing.
+        O objetivo é implementar um pipeline CI/CD completo e funcional, cobrindo todas as
+        etapas desde o desenvolvimento até à monitorização em produção.
+      </p>
+      <div class="stack-grid">
+        <div class="tag"><span class="dot-s"></span>Formação DevOps</div>
+        <div class="tag"><span class="dot-s"></span>CI/CD Pipeline</div>
+        <div class="tag"><span class="dot-s"></span>Multi-Cloud</div>
+        <div class="tag"><span class="dot-s"></span>IaC</div>
+        <div class="tag"><span class="dot-s"></span>Observabilidade</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  Desenvolvido no âmbito de formação &nbsp;·&nbsp; <span>DevOps Pipeline Project</span> &nbsp;·&nbsp; 2025
+</footer>
+
+<script>
+  // Scroll reveal
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold: .1 });
+  document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+  // Typewriter effect for terminal (already "typed" via static HTML, cursor blinks)
+</script>
+
+</body>
+</html>
